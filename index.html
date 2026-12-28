@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Flight Delay Predictor</title>
+<style>
+:root{--blue:#0b4f9c;--ink:#12263f;--soft:#eef4fb}*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--soft);color:var(--ink)}
+header{background:linear-gradient(160deg,#082f63,#0b4f9c 55%,#2b86d9);color:#fff;text-align:center;padding:34px 16px 90px}
+h1{margin:0 0 6px;font-size:36px}h2{margin:0 0 14px;font-size:19px}
+main{max-width:860px;margin:-60px auto 30px;padding:0 16px}
+.card{background:#fff;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 8px 24px #0b4f9c1f}
+form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}label{font-size:14px;font-weight:600}
+select,input{width:100%;margin-top:5px;padding:11px;border:1px solid #bcd;border-radius:10px;font:inherit;background:#f8fbff}
+button{align-self:end;padding:12px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:600 16px inherit;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.stats .card{text-align:center}.stats b{display:block;font-size:28px;color:var(--blue)}
+.result{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#e3ebf5 0)}
+.ring span{width:116px;height:116px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:34px;font-weight:700}
+.route{font-size:30px;font-weight:700}.badge{display:inline-block;background:var(--c);color:#fff;border-radius:20px;padding:5px 16px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:170px}
+.chart div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px}
+.chart i{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(#2b86d9,#0b4f9c)}
+@media(max-width:700px){form,.stats{grid-template-columns:1fr}.chart div{font-size:8px}}
+</style></head><body>
+{% set names={'AA':'American','AS':'Alaska','B6':'JetBlue','DL':'Delta','EV':'Atlantic Southeast','F9':'Frontier','HA':'Hawaiian','MQ':'American Eagle','NK':'Spirit','OO':'SkyWest','UA':'United','US':'US Airways','VX':'Virgin America','WN':'Southwest'} %}
+<header><h1>✈ Flight Delay Predictor</h1>Chance of arriving 15+ minutes late</header><main>
+<div class="card"><form method="post">
+<label>🛫 From<select name="origin" id="o">{% for o in routes %}<option {{'selected' if f.get('origin','ATL')==o}}>{{o}}</option>{% endfor %}</select></label>
+<label>🛬 To<select name="destination" id="d"></select></label>
+<label>🏷 Airline<select name="airline">{% for a in airlines %}<option value="{{a}}" {{'selected' if f.airline==a}}>{{names.get(a,a)}}</option>{% endfor %}</select></label>
+<label>📅 Date<input type="date" name="date" required value="{{f.date}}"></label>
+<label>🕒 Departure time<input type="time" name="time" required value="{{f.time}}"></label>
+<button>Predict delay</button></form>{% if error %}<p>{{error}}</p>{% endif %}</div>
+{% if result %}<div class="card result" style="--c:{{ {'Low':'#1a8f4c','Medium':'#d98a00','High':'#c0392b'}[result.level] }};--p:{{result.pct}}">
+<div class="ring"><span>{{result.pct}}%</span></div>
+<div><div class="route">{{f.origin}} ✈ {{f.destination}}</div><p>{{names.get(f.airline,f.airline)}}, {{f.date}} at {{f.time}}</p>
+<span class="badge">{{result.level}} delay risk</span><p>Average flight in the data: {{result.avg}}%</p></div></div>{% endif %}
+{% if stats %}<div class="stats">
+<div class="card"><b>{{'{:,}'.format(stats.flights)}}</b>flights studied</div>
+<div class="card"><b>{{stats.late}}%</b>arrived late</div>
+<div class="card"><b>{{stats.airline|length}}</b>airlines</div></div>
+{% for key,title in [('hour','Late flights by departure hour (%)'),('month','Late flights by month (%)')] %}
+{% set top=stats[key]|map(attribute=1)|max %}<div class="card"><h2>{{title}}</h2><div class="chart">{% for k,v in stats[key] %}
+<div>{{v|round|int}}<i style="height:{{v/top*80}}%"></i>{{k}}</div>{% endfor %}</div></div>{% endfor %}{% endif %}
+</main><script>
+const R={{routes|tojson}},o=document.getElementById('o'),d=document.getElementById('d');
+function fill(sel){d.innerHTML='';for(const x of R[o.value])d.add(new Option(x,x,false,x===sel))}
+o.onchange=()=>fill();fill({{f.get('destination','LAX')|tojson}});
+</script></body></html>
